@@ -1,0 +1,7 @@
+{
+  "name": "lean-ladder",
+  "version": "1.1.0",
+  "description": "Lazy senior dev mode: the smallest change that fully solves the task. Includes review, audit, debt ledger, task-to-PR (GitHub + Bitbucket) and help skills. Based on Ponytail (MIT).",
+  "author": { "name": "YOUR NAME" },
+  "license": "MIT"
+}
