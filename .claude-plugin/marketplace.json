@@ -6,7 +6,7 @@
     {
       "name": "lean-ladder",
       "source": "./plugins/lean-ladder",
-      "description": "Smallest complete change, plus review, audit, shortcut-debt and task-to-PR skills (GitHub and Bitbucket).",
+      "description": "Smallest complete change, plus review, audit, shortcut-debt and task-to-PR skills (GitHub).",
       "category": "productivity"
     }
   ]

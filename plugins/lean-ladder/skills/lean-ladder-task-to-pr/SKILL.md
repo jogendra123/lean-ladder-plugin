@@ -1,6 +1,6 @@
 ---
 name: lean-ladder-task-to-pr
-description: "Turns a task into a reviewed pull request on GitHub, Bitbucket Cloud or Bitbucket Data Center (branch, code, tests, PR, up to 10 lean-ladder-review rounds whose comments get fixed, answered and resolved). Pushes and posts, so run it only when the user asks for it by name."
+description: "Turns a task into a reviewed pull request on GitHub (branch, code, tests, PR, up to 10 lean-ladder-review rounds whose comments get fixed, answered and resolved). Pushes and posts, so run it only when the user asks for it by name."
 disable-model-invocation: true
 ---
 
@@ -15,28 +15,15 @@ Run this only when the user asks for it by name ("lean-ladder task to PR",
 Needs git, the `lean-ladder-review` skill, and access to the git host (see
 step 0).
 
-## 0. Find the host and check access
+## 0. Check access
 
-Read `git remote get-url origin`:
+Read `git remote get-url origin`. It must be `github.com`, with the `gh`
+CLI signed in (`gh auth status`).
 
-- `github.com` → **GitHub**. Needs the `gh` CLI signed in (`gh auth status`).
-- `bitbucket.org` → **Bitbucket Cloud**. Needs `BITBUCKET_EMAIL` (the
-  Atlassian account email) and `BITBUCKET_API_TOKEN` (an Atlassian API token
-  with Bitbucket repository and pull request read/write scopes) in the
-  environment. App passwords no longer work.
-- Any other host serving Bitbucket → **Bitbucket Data Center**. Needs
-  `BITBUCKET_URL` (e.g. `https://git.example.com`) and `BITBUCKET_TOKEN`
-  (an HTTP access token with repository write). Resolving threads needs
-  Data Center 8.9 or later.
+Any other host: stop and tell the user only GitHub is supported for now.
 
-A Bitbucket variable missing: stop and tell the user which ones to set in
-their shell. Never ask them to paste a token into the chat, never print a
-token, and never put one in a URL or a file in the repo.
-
-Take the workspace (Cloud) or project key (Data Center) and the repo slug
-from the remote URL. Then use the commands for that host in the
-**Host commands** section at the end, wherever the steps below say
-"create the PR", "post a comment", and so on.
+Then use the commands in the **Host commands** section at the end, wherever
+the steps below say "create the PR", "post a comment", and so on.
 
 ## 1. Get the task
 
@@ -54,7 +41,7 @@ from the remote URL. Then use the commands for that host in the
 - Argument is plain text, or there is no argument: the task is that text plus
   what was discussed in the conversation.
 - Restate the task in one or two sentences and give the plan in plain words.
-  Name the host, and say that the plan includes pushing the branch, opening
+  Say that the plan includes pushing the branch, opening
   the PR, posting reviews, and replying to and resolving comments on it.
   Wait for the user's go, then carry out the approved workflow. Ask before
   expanding its scope.
@@ -99,7 +86,7 @@ reviews with fresh eyes, and wait for its answer:
 
 Its prompt (paste in the Host commands for this host):
 
-> Review PR `<url>` on `<GitHub | Bitbucket Cloud | Bitbucket Data Center>`.
+> Review PR `<url>` on GitHub.
 > The code is checked out at `<worktree path>`. This is review round `<N>`.
 > Change no code. The user approved posting this review on the PR.
 > 1. Apply the `lean-ladder-review` skill to the PR: load it with your skill
@@ -171,7 +158,7 @@ Then, in this order:
 
 ## 5. Report
 
-PR link, host, number of rounds, what was fixed, what was rejected and why,
+PR link, number of rounds, what was fixed, what was rejected and why,
 which human threads are still open and waiting for an answer, and that the
 PR is open for the user to merge.
 
@@ -179,7 +166,7 @@ PR is open for the user to merge.
 
 Write every JSON body to a temp file and send it with `--data @<file>`, so
 quotes and newlines in comments survive. Check every call's HTTP status;
-on an error, show the response body (never the token) and stop that step.
+on an error, show the response body and stop that step.
 
 ### GitHub
 
@@ -208,50 +195,3 @@ on an error, show the response body (never the token) and stop that step.
   ```bash
   gh api graphql -f id='<thread id>' -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
   ```
-
-### Bitbucket Cloud
-
-Base: `API=https://api.bitbucket.org/2.0/repositories/<workspace>/<repo>`.
-Every call: `curl -sS -u "$BITBUCKET_EMAIL:$BITBUCKET_API_TOKEN" -H 'Content-Type: application/json'`.
-
-- Create the PR: `POST $API/pullrequests` with
-  `{"title":"...","description":"...","source":{"branch":{"name":"<branch>"}},"destination":{"branch":{"name":"<default branch>"}}}`.
-  The answer has `id` and `links.html.href`.
-- Read it: `GET $API/pullrequests/<id>`. Diff: `GET $API/pullrequests/<id>/diff`
-  (or `git diff <default>...<branch>` locally).
-- List comments: `GET $API/pullrequests/<id>/comments?pagelen=100`, following
-  `next` until it is gone. Each comment has `id`, `content.raw`,
-  `user.display_name`, `inline` (`path`, `to` = new-side line) for inline
-  ones, `parent.id` for replies, and `resolution` (set when the thread is
-  resolved). A thread is a top-level comment plus the replies whose
-  `parent` chain leads to it. Skip `deleted` comments.
-- Inline comment: `POST $API/pullrequests/<id>/comments` with
-  `{"content":{"raw":"..."},"inline":{"path":"<file>","to":<new line>}}`.
-- Summary or general comment: the same call with only `content`.
-- Reply in a thread: the same call with `{"content":{"raw":"..."},"parent":{"id":<comment id>}}`.
-- Resolve a thread: `POST $API/pullrequests/<id>/comments/<top-level comment id>/resolve`.
-
-### Bitbucket Data Center
-
-Base: `API=$BITBUCKET_URL/rest/api/latest/projects/<KEY>/repos/<slug>`.
-Every call: `curl -sS -H "Authorization: Bearer $BITBUCKET_TOKEN" -H 'Content-Type: application/json'`.
-
-- Create the PR: `POST $API/pull-requests` with
-  `{"title":"...","description":"...","fromRef":{"id":"refs/heads/<branch>"},"toRef":{"id":"refs/heads/<default branch>"}}`.
-  The answer has `id` and `links.self[0].href`.
-- Read it: `GET $API/pull-requests/<id>`. Diff: `GET $API/pull-requests/<id>/diff`
-  (or `git diff <default>...<branch>` locally).
-- List comments: `GET $API/pull-requests/<id>/activities?limit=100`, paging
-  with `start=<nextPageStart>` until `isLastPage` is true. Take the
-  `COMMENTED` activities: each `comment` has `id`, `version`, `text`,
-  `author.displayName`, `anchor` (`path`, `line`) for inline ones,
-  `threadResolved`, and its replies nested under `comments`.
-- Inline comment: `POST $API/pull-requests/<id>/comments` with
-  `{"text":"...","anchor":{"path":"<file>","line":<new line>,"lineType":"ADDED","fileType":"TO","diffType":"EFFECTIVE"}}`
-  (`lineType` `CONTEXT` for an unchanged line shown in the diff).
-- Summary or general comment: the same call with only `text`.
-- Reply in a thread: the same call with `{"text":"...","parent":{"id":<comment id>}}`.
-- Resolve a thread: `GET $API/pull-requests/<id>/comments/<top-level id>` to
-  read its current `version`, then `PUT` the same URL with
-  `{"version":<version>,"threadResolved":true}`. A 409 means the version
-  changed: read it again and retry once.

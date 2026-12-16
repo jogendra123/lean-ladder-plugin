@@ -15,10 +15,10 @@ One plugin, `lean-ladder`, with six skills:
 | Skill | What it does | Say |
 |---|---|---|
 | `lean-ladder` | The lazy-senior-dev mode itself. Levels: lite / full (default) / ultra. | "be lazy", "yagni", "lean ultra" |
-| `lean-ladder-review` | Plain-English review of a change: bugs, security, load, missing tests, speed, bloat. Takes GitHub or Bitbucket PR links. | "review this", "review my PR" |
+| `lean-ladder-review` | Plain-English review of a change: bugs, security, load, missing tests, speed, bloat. Takes GitHub PR links. | "review this", "review my PR" |
 | `lean-ladder-audit` | The same review for a whole repo, ranked, max 20 findings. | "audit this codebase", "find bloat" |
 | `lean-ladder-debt` | Lists every `lean:` shortcut comment as a debt ledger. | "lean debt", "list the shortcuts" |
-| `lean-ladder-task-to-pr` | Task → branch → code → tests → PR → review rounds until clean. GitHub, Bitbucket Cloud, Bitbucket Data Center. Only runs when asked by name. | "lean-ladder task to PR" |
+| `lean-ladder-task-to-pr` | Task → branch → code → tests → PR → review rounds until clean. GitHub only. Only runs when asked by name. | "lean-ladder task to PR" |
 | `lean-ladder-help` | Quick reference card. | "lean-ladder help" |
 
 In Claude Code, plugin skills can also be run as slash commands, e.g.
@@ -35,11 +35,11 @@ You need `git` and read access to this repo.
 /plugin install lean-ladder@lean-ladder-tools
 ```
 
-**From Bitbucket or any other git host** — use the full URL (`owner/repo`
+**From any other git host** — use the full URL (`owner/repo`
 shorthand always means github.com):
 
 ```
-/plugin marketplace add https://bitbucket.org/YOUR-WORKSPACE/lean-ladder-plugin.git
+/plugin marketplace add https://git.example.com/YOUR-ORG/lean-ladder-plugin.git
 /plugin install lean-ladder@lean-ladder-tools
 ```
 
@@ -51,7 +51,7 @@ and never prompts. Make sure a plain `git clone` of the repo works without
 asking for a password first:
 
 - SSH: key loaded in `ssh-agent`, host in `known_hosts`
-  (e.g. `git@bitbucket.org:YOUR-WORKSPACE/lean-ladder-plugin.git`).
+  (e.g. `git@git.example.com:YOUR-ORG/lean-ladder-plugin.git`).
 - HTTPS: a stored credential in your git credential helper. On GitHub:
   `gh auth login` then `gh auth setup-git`. No GitHub SSH key? Set
   `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1`.
@@ -90,17 +90,10 @@ Each `plugins/lean-ladder/skills/*/SKILL.md` is plain markdown. Paste
 `lean-ladder/SKILL.md` into that tool's rules file (e.g. `.cursor/rules/`,
 `.github/copilot-instructions.md`, `AGENTS.md`).
 
-## Bitbucket setup for task-to-PR
+## Access for task-to-PR
 
-`lean-ladder-task-to-pr` posts on your PRs, so it needs access:
-
-| Host | Set these in your shell |
-|---|---|
-| GitHub | `gh auth login` |
-| Bitbucket Cloud | `BITBUCKET_EMAIL` (Atlassian email) and `BITBUCKET_API_TOKEN` (Atlassian API token with Bitbucket repository + pull request read/write scopes; app passwords no longer work) |
-| Bitbucket Data Center | `BITBUCKET_URL` and `BITBUCKET_TOKEN` (HTTP access token; resolving threads needs 8.9+) |
-
-Never commit tokens to this repo.
+`lean-ladder-task-to-pr` posts on your PRs and supports GitHub only for now:
+run `gh auth login` first.
 
 ## Layout
 

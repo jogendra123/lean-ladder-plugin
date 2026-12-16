@@ -13,11 +13,10 @@ This is a report the user asked for, so give it in full.
 - Review what the user names: uncommitted or staged changes, a branch, a PR
   link, or files. Nothing named: the uncommitted changes, or the last commit
   if there are none.
-- A PR link (GitHub or Bitbucket): fetch the PR's source branch and review it
+- A GitHub PR link: fetch the PR's source branch and review it
   against its target branch locally (`git fetch origin <branch>` then
   `git diff origin/<target>...origin/<branch>`). Get the branch names from
-  the host: `gh pr view` on GitHub, the Atlassian connector or the Bitbucket
-  REST API on Bitbucket. Cannot reach the host: ask the user for the branch
+  `gh pr view`. Cannot reach GitHub: ask the user for the branch
   name.
 - Read the diff, then the code it touches: callers of every changed function,
   the functions it calls, the tests, the README.
